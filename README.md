@@ -4,6 +4,10 @@ An open-source security scanning platform for identifying application security w
 
 Guardian gives developers, application security teams, and QNX integrators a way to review code and policy changes before release. It reports the rule, severity, location, and available evidence so teams can triage findings and verify fixes against a baseline. Guardian is maintained by **Dynatech labs**.
 
+![Guardian CLI verifies a QNX baseline: one finding fixed, one remaining, no new or unverified findings.](docs/guardian-cli-demo.png)
+
+*Actual Linux CLI output, rendered as a terminal capture of the bundled QNX correlation fixtures. The broader policy grant is fixed; the source still requests hardware I/O privileges.*
+
 ## Architecture
 
 | Component | What it does |
@@ -39,11 +43,13 @@ node server/bin/guardian.mjs scan action/qnx-correlation/before --save-baseline 
 node server/bin/guardian.mjs verify action/qnx-correlation/after --baseline guardian-baseline.json
 ```
 
-The baseline scan returns exit code `2` and still saves the report. The correlation fixture's verification also returns `2`. The broader policy grant is fixed and the source still requests I/O privileges. Exit code `0` means the check completed cleanly. Exit code `1` indicates an input or operational error. For installation from a locally built tarball, see the [CLI setup instructions](docs/qnx/CLI.md#setup-windows-powershell).
+The baseline scan returns exit code `2` and still saves the report. The correlation fixture's verification also returns `2`. The broader policy grant is fixed and the source still requests I/O privileges. Exit code `0` means the check completed cleanly. Exit code `1` indicates an input or operational error. For installation from a locally built tarball on Windows, macOS, or Linux, see the [CLI setup instructions](docs/qnx/CLI.md#setup-windows-powershell) and [Linux release verification guide](artifacts/guardian-cli-v1.1.0/VERIFY-LINUX.md).
 
 ## Run the web application locally
 
 Use a supported Node.js release such as Node.js 24 LTS and a dedicated local MongoDB database. Install the API and frontend from their own lockfiles. The private npm package names retain their original identifiers for compatibility.
+
+**Windows (PowerShell)**
 
 ```powershell
 npm.cmd --prefix server ci
@@ -52,11 +58,29 @@ Copy-Item server/.env.example server/.env
 Copy-Item client/.env.example client/.env.local
 ```
 
+**macOS / Linux**
+
+```sh
+npm --prefix server ci
+npm --prefix client ci
+cp server/.env.example server/.env
+cp client/.env.example client/.env.local
+```
+
 Set `MONGODB_URI` in `server/.env` to your local Guardian database and choose a random `JWT_SECRET`. Set `HOST=127.0.0.1` for a loopback-only API. Start the API and frontend in separate terminals:
+
+**Windows (PowerShell)**
 
 ```powershell
 npm.cmd --prefix server start
 npm.cmd --prefix client run dev
+```
+
+**macOS / Linux**
+
+```sh
+npm --prefix server start
+npm --prefix client run dev
 ```
 
 The default UI is `http://localhost:5173` and its Vite proxy forwards `/api` to port 5000. Keep `CLIENT_ORIGIN` aligned with the UI origin. Optional features and the required settings for each are in [the server template](server/.env.example) and [the client template](client/.env.example). Google sign-in uses matched server and client client IDs. Password reset delivery and account verification require a configured Brevo sender. See the [authentication migration guide](docs/GUARDIAN_AUTH_MIGRATION.md) before using migrated records.
@@ -67,15 +91,29 @@ The default UI is `http://localhost:5173` and its Vite proxy forwards `/api` to 
 Invoke-RestMethod http://127.0.0.1:5000/api/health
 ```
 
+```sh
+# macOS / Linux
+curl http://127.0.0.1:5000/api/health
+```
+
 Sign in with `POST /api/auth/login` using JSON with `email` and `password`. Use the returned browser token in `Authorization: Bearer <token>` for authenticated requests such as `GET /api/scans`. For a configured CI API token, `POST /api/ci/scan` accepts a multipart ZIP in the `file` field, and `GET /api/ci/scans/:id` polls the result. The [GitHub Action guide](action/README.md) covers the token and workflow inputs.
 
 In the web UI, open Code Vault, upload your project, start a scan, and review the report. For fix verification, scan the corrected inputs with matching relative paths and compare the result with the original report.
 
 ## Tests
 
+**Windows (PowerShell)**
+
 ```powershell
 npm.cmd --prefix server test
 npm.cmd --prefix client run build
+```
+
+**macOS / Linux**
+
+```sh
+npm --prefix server test
+npm --prefix client run build
 ```
 
 Install Info-ZIP on your test PATH to run the GitHub Action integration cases. To enable the real MongoDB authentication integration test, start a disposable loopback MongoDB instance and set `GUARDIAN_TEST_MONGO_PORT` to its port before running the server suite. The test creates and drops a randomly named database. CI starts a disposable MongoDB service and runs the CLI fixture checks.

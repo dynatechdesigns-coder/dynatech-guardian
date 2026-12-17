@@ -16,3 +16,6 @@ npm-debug.log*
 action/guardian-test-qnx
 action/guardian-test-fixed-qnx
 *.o
+
+# Local internal project notes must not be committed to the public repository.
+/PROJECT.md
