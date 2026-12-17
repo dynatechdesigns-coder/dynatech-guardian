@@ -5,9 +5,14 @@ dist
 server/uploads
 .DS_Store
 npm-debug.log*
-node_modules
+.env.*
+!.env.example
+!/server/scan-samples/env/.env.fixed
+!/server/scan-samples/env/.env.vuln
+*.tgz
+.guardian-cli-package/
 
-# DynaTech Guardian: QNX build outputs (the .c fixtures stay tracked)
+# Dynatech Guardian: QNX build outputs (the .c fixtures stay tracked)
 action/guardian-test-qnx
 action/guardian-test-fixed-qnx
 *.o

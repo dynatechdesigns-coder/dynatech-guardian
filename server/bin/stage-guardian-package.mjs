@@ -33,6 +33,7 @@ if (!destination || extra.length) {
     }
     await copyFile(new URL('./guardian-package.json', import.meta.url), path.join(root, 'package.json'));
     await copyFile(new URL('../../docs/qnx/CLI.md', import.meta.url), path.join(root, 'README.md'));
+    await copyFile(new URL('../../LICENSE', import.meta.url), path.join(root, 'LICENSE'));
     await chmod(path.join(root, 'bin', 'guardian.mjs'), 0o755);
   } catch (error) {
     console.error(error.message);

@@ -1,0 +1,114 @@
+name: Guardian CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:8.0
+        ports:
+          - 27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+        working-directory: server
+      - name: Test API, authentication, and scanner
+        run: |
+          command -v zip
+          npm test
+        working-directory: server
+        env:
+          GUARDIAN_TEST_MONGO_PORT: ${{ job.services.mongo.ports['27017'] }}
+          OSV_ENABLED: "false"
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+        working-directory: client
+      - run: npm run build
+        working-directory: client
+
+  cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: 24
+      - name: Verify CLI and QNX fixtures
+        run: |
+          node server/bin/guardian.mjs --version
+          node server/bin/guardian.mjs help
+          node server/bin/guardian.mjs scan action/guardian-privilege-fixed.c
+          status=0
+          node server/bin/guardian.mjs scan action/qnx-correlation/before --save-baseline "$RUNNER_TEMP/guardian-baseline.json" || status=$?
+          test "$status" -eq 2
+          status=0
+          node server/bin/guardian.mjs policy-check action/guardian-demo.secpol --json > "$RUNNER_TEMP/guardian-policy.json" || status=$?
+          test "$status" -eq 2
+          status=0
+          node server/bin/guardian.mjs verify action/qnx-correlation/after --baseline "$RUNNER_TEMP/guardian-baseline.json" --json > "$RUNNER_TEMP/guardian-verify.json" || status=$?
+          test "$status" -eq 2
+          node -e 'const report = require(process.argv[1]); require("node:assert/strict").deepEqual([report.fixed, report.remaining, report.notVerifiable], [1, 1, 0])' "$RUNNER_TEMP/guardian-verify.json"
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [server, client]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: 24
+      - run: npm audit --audit-level=high
+        working-directory: ${{ matrix.component }}
+
+  repository:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Reject tracked environment and key files
+        shell: bash
+        run: |
+          git ls-files -z | while IFS= read -r -d '' file; do
+            case "$file" in
+              .env.example|client/.env.example|server/.env.example|server/scan-samples/env/.env.fixed|server/scan-samples/env/.env.vuln) ;;
+              .env|.env.*|*/.env|*/.env.*|*.pem|*.key|*.pfx|*.p12)
+                echo "Unexpected sensitive file path: $file"
+                exit 1
+                ;;
+            esac
+          done
