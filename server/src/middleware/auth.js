@@ -19,9 +19,8 @@ export const protect = asyncHandler(async (req, _res, next) => {
     throw new ApiError(401, 'This judge session has been revoked. Please sign in again');
   }
 
-  // A password reset or change signs every device out: tokens issued before it are no longer accepted.
-  if (user.passwordChangedAt && payload.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
-    throw new ApiError(401, 'Your password was changed. Please sign in again');
+  if (!Number.isSafeInteger(payload.sessionVersion) || payload.sessionVersion !== (user.sessionVersion ?? 0)) {
+    throw new ApiError(401, 'Your session has expired. Please sign in again');
   }
 
   req.user = user;

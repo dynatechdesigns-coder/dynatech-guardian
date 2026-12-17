@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { User } from '../models/User.js';
+import { User, hashUserPassword } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { signToken } from '../utils/jwt.js';
@@ -14,13 +14,13 @@ import { makeToken, hashToken, looksLikeToken, VERIFY_TTL, RESET_TTL } from '../
 const publicUser = (user) => ({
   ...user.toJSON(),
   emailAvailable: emailConfigured(),
-  isAdmin: isAdminUser(user, env.adminEmails),
+  isAdmin: isAdminUser(user, env.adminUserIds),
 });
 
 const checkNewPassword = (password) => {
   if (typeof password !== 'string') throw new ApiError(400, 'Password must be text');
   if (password.length < 8) throw new ApiError(400, 'Password must be at least 8 characters');
-  if (password.length > 72) throw new ApiError(400, 'Password must be 72 characters or fewer');
+  if (Buffer.byteLength(password, 'utf8') > 72) throw new ApiError(400, 'Password must be 72 UTF-8 bytes or fewer');
 };
 
 /** Creates a fresh verification link and emails it. Never throws: signing up must not fail because email is down. */
@@ -50,7 +50,7 @@ export const register = asyncHandler(async (req, res) => {
 
   const user = await User.create({ name, email, password });
   sendVerification(user); // in the background
-  res.status(201).json({ token: signToken(user._id), user: publicUser(user) });
+  res.status(201).json({ token: signToken(user._id, { sessionVersion: user.sessionVersion }), user: publicUser(user) });
 });
 
 export const login = asyncHandler(async (req, res) => {
@@ -65,48 +65,83 @@ export const login = asyncHandler(async (req, res) => {
   const ok = user && (await user.comparePassword(password));
   if (!ok) throw new ApiError(401, 'Invalid email or password');
 
-  res.json({ token: signToken(user._id), user: publicUser(user) });
+  res.json({ token: signToken(user._id, { sessionVersion: user.sessionVersion }), user: publicUser(user) });
 });
 
 export const me = asyncHandler(async (req, res) => {
   res.json({ user: publicUser(req.user) });
 });
 
-export const googleLogin = asyncHandler(async (req, res) => {
+async function googleIdentity(credential) {
   if (!env.googleClientId) throw new ApiError(501, 'Google sign-in is not set up on this server');
-  const { credential } = req.body || {};
-  if (typeof credential !== 'string' || credential.length > 4096) throw new ApiError(400, 'Missing Google credential');
+  if (typeof credential !== 'string' || !credential || credential.length > 4096) {
+    throw new ApiError(400, 'Missing Google credential');
+  }
 
-  let google;
   try {
-    google = await verifyGoogleIdToken(credential, { clientId: env.googleClientId });
+    return await verifyGoogleIdToken(credential, { clientId: env.googleClientId });
   } catch {
     throw new ApiError(401, 'Google sign-in failed. Please try again');
   }
+}
 
-  // verifyGoogleIdToken only accepts tokens whose email Google has verified, so this address is confirmed.
-  let user = await User.findOne({ $or: [{ googleId: google.sub }, { email: google.email }] }).select('+password');
+export const googleLogin = asyncHandler(async (req, res) => {
+  const google = await googleIdentity(req.body?.credential);
+  let user = await User.findOne({ googleId: google.sub });
   if (!user) {
-    user = await User.create({
-      name: google.name || google.email.split('@')[0],
-      email: google.email,
-      googleId: google.sub,
-      emailVerified: true,
-    });
-  } else if (!user.googleId) {
-    // An email/password account for this address already exists. Google has verified the email belongs to
-    // this person, so link it and retire the old password: nobody who registered it first can keep using it.
-    user.googleId = google.sub;
-    user.password = undefined;
-    user.markModified('password');
-    user.emailVerified = true;
-    user.passwordChangedAt = new Date();
-    await user.save();
-  } else if (!user.emailVerified) {
-    user.emailVerified = true;
-    await user.save();
+    if (!google.authoritativeEmail) {
+      throw new ApiError(403, 'Verify this email in your Guardian account, then choose Link an existing Guardian account');
+    }
+    try {
+      user = await User.create({
+        name: google.name || google.email.split('@')[0],
+        email: google.email,
+        googleId: google.sub,
+        emailVerified: true,
+      });
+    } catch (err) {
+      if (err.code !== 11000) throw err;
+      throw new ApiError(409, 'Try signing in with Google again. If you already use a Guardian password, choose Link an existing Guardian account');
+    }
   }
-  res.json({ token: signToken(user._id), user: publicUser(user) });
+  res.json({ token: signToken(user._id, { sessionVersion: user.sessionVersion }), user: publicUser(user) });
+});
+
+// Linking is a separate action. The password is checked against the existing
+// Guardian account before the Google subject can become a sign-in credential.
+export const linkGoogle = asyncHandler(async (req, res) => {
+  const { credential, password } = req.body || {};
+  if (typeof password !== 'string' || !password) throw new ApiError(400, 'Enter your current Guardian password');
+  const google = await googleIdentity(credential);
+
+  const user = await User.findOne({ email: google.email }).select('+password');
+  if (!user || user.judge || !await user.comparePassword(password)) {
+    throw new ApiError(401, 'Invalid Guardian credentials');
+  }
+  if (user.googleId) throw new ApiError(409, 'A Google identity is already linked to this account');
+  if (!google.authoritativeEmail && !user.emailVerified) {
+    throw new ApiError(403, 'Verify your email in Guardian before linking Google');
+  }
+
+  let linked;
+  try {
+    linked = await User.findOneAndUpdate(
+      {
+        _id: user._id,
+        googleId: null,
+        password: user.password,
+        sessionVersion: user.sessionVersion === 0 ? { $in: [0, null] } : user.sessionVersion,
+      },
+      { $set: { googleId: google.sub }, $inc: { sessionVersion: 1 } },
+      { returnDocument: 'after' },
+    );
+  } catch (err) {
+    if (err.code !== 11000) throw err;
+    throw new ApiError(409, 'This Google identity is already linked');
+  }
+
+  if (!linked) throw new ApiError(409, 'Your account changed. Please sign in and try again');
+  res.json({ token: signToken(linked._id, { sessionVersion: linked.sessionVersion }), user: publicUser(linked) });
 });
 
 /**
@@ -141,7 +176,7 @@ export const demoLogin = asyncHandler(async (req, res) => {
     judge: true,
   });
   res.json({
-    token: signToken(user._id, { expiresIn: JUDGE_SESSION_TTL }),
+    token: signToken(user._id, { expiresIn: JUDGE_SESSION_TTL, sessionVersion: user.sessionVersion }),
     user: publicUser(user),
     expiresIn: JUDGE_SESSION_TTL_SECONDS,
   });
@@ -198,15 +233,21 @@ export const resetPassword = asyncHandler(async (req, res) => {
   if (!looksLikeToken(token)) throw new ApiError(400, 'This link is not valid');
   checkNewPassword(password);
 
-  const user = await User.findOne({ resetTokenHash: hashToken(token), resetTokenExpires: { $gt: new Date() } });
-  if (!user) throw new ApiError(400, 'This link has expired or was already used. Ask for a new one');
+  const resetTokenHash = hashToken(token);
+  const invalidLink = 'This link has expired or was already used. Ask for a new one';
+  const user = await User.exists({ resetTokenHash, resetTokenExpires: { $gt: new Date() } });
+  if (!user) throw new ApiError(400, invalidLink);
 
-  user.password = password; // hashed by the model before saving
-  user.passwordChangedAt = new Date(); // signs out every device that was signed in before
-  user.emailVerified = true; // they just proved they can read this inbox
-  user.resetTokenHash = undefined;
-  user.resetTokenExpires = undefined;
-  await user.save();
+  const passwordHash = await hashUserPassword(password);
+  const updated = await User.updateOne(
+    { _id: user._id, resetTokenHash, resetTokenExpires: { $gt: new Date() } },
+    {
+      $set: { password: passwordHash, emailVerified: true },
+      $unset: { resetTokenHash: 1, resetTokenExpires: 1 },
+      $inc: { sessionVersion: 1 },
+    },
+  );
+  if (updated.matchedCount !== 1) throw new ApiError(400, invalidLink);
   res.json({ success: true });
 });
 

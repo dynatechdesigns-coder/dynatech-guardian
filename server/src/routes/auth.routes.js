@@ -4,6 +4,7 @@ import {
   login,
   me,
   googleLogin,
+  linkGoogle,
   demoLogin,
   verifyEmail,
   resendVerification,
@@ -19,6 +20,7 @@ const router = Router();
 router.post('/register', registerLimiter, register);
 router.post('/login', loginLimiter, login);
 router.post('/google', loginLimiter, googleLogin);
+router.post('/google/link', loginLimiter, linkGoogle);
 router.post('/demo', demoLoginLimiter, demoLogin);
 router.get('/me', protect, me);
 router.post('/verify-email', tokenLimiter, verifyEmail);

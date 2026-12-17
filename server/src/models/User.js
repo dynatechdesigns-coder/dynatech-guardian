@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
+export const hashUserPassword = (password) => bcrypt.hash(password, 12);
+
 const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: [true, 'Name is required'], trim: true, maxlength: 80 },
@@ -12,7 +14,7 @@ const userSchema = new mongoose.Schema(
       trim: true,
       match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email'],
     },
-    googleId: { type: String, index: true, sparse: true },
+    googleId: { type: String },
     password: {
       type: String,
       // Accounts created with Google sign-in have no password.
@@ -26,7 +28,7 @@ const userSchema = new mongoose.Schema(
     verifyTokenExpires: { type: Date, select: false },
     resetTokenHash: { type: String, select: false },
     resetTokenExpires: { type: Date, select: false },
-    passwordChangedAt: { type: Date }, // sign-in tokens issued before this moment stop working
+    sessionVersion: { type: Number, default: 0 },
     scanUsage: { month: { type: String }, count: { type: Number, default: 0 } }, // scans started in that month
     // Paid plan (Paystack). Access is judged from currentPeriodEnd, see services/plans.js.
     billing: {
@@ -47,13 +49,19 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+userSchema.index({ googleId: 1 }, {
+  name: 'unique_guardian_google_subject',
+  unique: true,
+  partialFilterExpression: { googleId: { $type: 'string' } },
+});
+
 // Async pre-save middleware without a `next` callback: the installed Mongoose
 // version does not supply one to async hooks, so calling it throws
 // "next is not a function" and breaks every User.create (including judge
 // sign-in). Returning (or throwing) settles the hook instead.
 userSchema.pre('save', async function hashPassword() {
   if (!this.isModified('password') || !this.password) return;
-  this.password = await bcrypt.hash(this.password, 12);
+  this.password = await hashUserPassword(this.password);
 });
 
 userSchema.methods.comparePassword = function comparePassword(candidate) {
@@ -64,6 +72,7 @@ userSchema.methods.comparePassword = function comparePassword(candidate) {
 userSchema.set('toJSON', {
   transform: (_doc, ret) => {
     delete ret.password;
+    delete ret.sessionVersion;
     delete ret.verifyTokenHash;
     delete ret.verifyTokenExpires;
     delete ret.resetTokenHash;

@@ -4,7 +4,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { env } from '../config/env.js';
 import { effectivePlan, scanBlockedReason, limitReason, scansUsed } from './plans.js';
 
-export const planFor = (user) => effectivePlan(user, { billingEnabled: env.billing.enabled, adminEmails: env.adminEmails });
+export const planFor = (user) => effectivePlan(user, { billingEnabled: env.billing.enabled, adminUserIds: env.adminUserIds });
 
 // The built-in demo never counts: it is how a new person sees a report.
 export const scansThisMonth = (user) => scansUsed(user);

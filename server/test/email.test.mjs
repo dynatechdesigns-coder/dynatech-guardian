@@ -48,13 +48,16 @@ test('templates escape everything that came from users', () => {
 
 import { isAdminUser } from '../src/services/admin.js';
 
-test('admin: listed AND confirmed addresses only', () => {
-  const list = ['boss@example.com'];
-  assert.equal(isAdminUser({ email: 'boss@example.com', emailVerified: true }, list), true);
-  assert.equal(isAdminUser({ email: 'Boss@Example.com', emailVerified: true }, list), true);
-  assert.equal(isAdminUser({ email: 'boss@example.com', emailVerified: false }, list), false); // registered with someone else's address
-  assert.equal(isAdminUser({ email: 'boss@example.com' }, list), false);
-  assert.equal(isAdminUser({ email: 'other@example.com', emailVerified: true }, list), false);
-  assert.equal(isAdminUser({ email: 'boss@example.com', emailVerified: true }, []), false);
+test('admin access follows approved account IDs, verified email, and ordinary account status', () => {
+  const _id = '000000000000000000000001';
+  const user = { _id, email: 'boss@example.com', emailVerified: true };
+  const list = [_id];
+
+  assert.equal(isAdminUser(user, list), true);
+  assert.equal(isAdminUser({ ...user, _id: '000000000000000000000002' }, list), false);
+  assert.equal(isAdminUser({ ...user, emailVerified: false }, list), false);
+  assert.equal(isAdminUser({ ...user, judge: true }, list), false);
+  assert.equal(isAdminUser(user, [user.email]), false);
+  assert.equal(isAdminUser(user, []), false);
   assert.equal(isAdminUser(null, list), false);
 });

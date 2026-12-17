@@ -64,6 +64,12 @@ test('Google: a valid token is accepted and the email is lowercased', async () =
   assert.equal(g.sub, '1234567890');
 });
 
+test('Google: Gmail and Workspace can attest current email ownership', async () => {
+  assert.equal((await verify(makeToken())).authoritativeEmail, false);
+  assert.equal((await verify(makeToken({ email: 'daniel@gmail.com' }))).authoritativeEmail, true);
+  assert.equal((await verify(makeToken({ hd: 'example.com' }))).authoritativeEmail, true);
+});
+
 test('Google: wrong signature, audience, issuer, expiry and unverified email are rejected', async () => {
   const other = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey;
   await assert.rejects(verify(makeToken({}, other)), /signature/);

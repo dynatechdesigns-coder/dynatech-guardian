@@ -7,7 +7,8 @@ import { verifySignature, patchFromEvent, patchFromTransaction, mergeBilling, pl
 const DAY = 86400000;
 const NOW = Date.UTC(2026, 10, 12);
 const on = { billingEnabled: true, now: NOW };
-const user = (billing, extra = {}) => ({ email: 'a@b.co', emailVerified: true, billing, ...extra });
+const accountId = '000000000000000000000001';
+const user = (billing, extra = {}) => ({ _id: accountId, email: 'a@b.co', emailVerified: true, billing, ...extra });
 
 test('prices: annual is 20% off', () => {
   assert.equal(PRICES.pro.annual, PRICES.pro.monthly * 12 * 0.8);
@@ -43,10 +44,10 @@ test('cancelled stays on the plan until the period it paid for ends', () => {
 });
 
 test('admins get Team limits so they can test everything', () => {
-  const p = effectivePlan(user(), { ...on, adminEmails: ['a@b.co'] });
+  const p = effectivePlan(user(), { ...on, adminUserIds: [accountId] });
   assert.equal(p.source, 'admin');
-  // an unconfirmed address does not count
-  assert.equal(effectivePlan(user(undefined, { emailVerified: false }), { ...on, adminEmails: ['a@b.co'] }).key, 'free');
+  // The allowlisted account must still have verified its email.
+  assert.equal(effectivePlan(user(undefined, { emailVerified: false }), { ...on, adminUserIds: [accountId] }).key, 'free');
 });
 
 test('quota messages', () => {

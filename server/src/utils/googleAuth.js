@@ -46,5 +46,12 @@ export async function verifyGoogleIdToken(token, { clientId, fetchImpl = globalT
   if (!payload.sub || !payload.email) throw new Error('Token has no email');
   if (payload.email_verified !== true && payload.email_verified !== 'true') throw new Error('Email is not verified');
 
-  return { sub: String(payload.sub), email: String(payload.email).toLowerCase(), name: String(payload.name || '').slice(0, 80) };
+  const email = String(payload.email).toLowerCase();
+  const hostedDomain = typeof payload.hd === 'string' && payload.hd.length > 0;
+  return {
+    sub: String(payload.sub),
+    email,
+    name: String(payload.name || '').slice(0, 80),
+    authoritativeEmail: email.endsWith('@gmail.com') || hostedDomain,
+  };
 }

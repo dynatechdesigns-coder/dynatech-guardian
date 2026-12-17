@@ -7,7 +7,7 @@ import { createAgentScanner } from '../src/services/scanner/agent/index.js';
 
 // Plans through the real plan logic (billing on): a user with no billing
 // period is Free (no AI), a user with a current Pro period gets AI.
-const billed = (billing) => (user) => effectivePlan(user, { billingEnabled: true, adminEmails: [] });
+const billed = (billing) => (user) => effectivePlan(user, { billingEnabled: true, adminUserIds: [] });
 const freeUser = { billing: {} };
 const proUser = { billing: { tier: 'pro', status: 'active', currentPeriodEnd: new Date(Date.now() + 30 * 864e5) } };
 

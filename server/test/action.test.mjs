@@ -5,8 +5,9 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const SCAN = new URL('../../action/scan.mjs', import.meta.url).pathname;
+const SCAN = fileURLToPath(new URL('../../action/scan.mjs', import.meta.url));
 const hasZip = spawnSync('zip', ['-v']).status === 0;
 const TOKEN = 'tm_' + 'a'.repeat(43);
 

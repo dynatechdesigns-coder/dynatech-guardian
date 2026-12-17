@@ -4,6 +4,6 @@ import { isAdminUser } from '../services/admin.js';
 
 // Use after `protect`.
 export function requireAdmin(req, _res, next) {
-  if (!isAdminUser(req.user, env.adminEmails)) return next(new ApiError(403, 'Admins only'));
+  if (!isAdminUser(req.user, env.adminUserIds)) return next(new ApiError(403, 'Admins only'));
   next();
 }

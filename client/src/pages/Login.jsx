@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Loader2, ShieldAlert } from 'lucide-react';
 import { selectToken } from '../features/auth/authSlice.js';
-import { useGoogleLoginMutation, useLoginMutation, useRegisterMutation, useDemoLoginMutation } from '../features/auth/authApi.js';
+import { useGoogleLoginMutation, useLinkGoogleMutation, useLoginMutation, useRegisterMutation, useDemoLoginMutation } from '../features/auth/authApi.js';
 import PasswordInput from '../components/ui/PasswordInput.jsx';
 import GoogleButton, { googleSignInEnabled } from '../components/auth/GoogleButton.jsx';
 import { getErrorMessage } from '../lib/errors.js';
@@ -20,12 +20,14 @@ export default function Login() {
   const [login, { isLoading: loggingIn }] = useLoginMutation();
   const [register, { isLoading: registering }] = useRegisterMutation();
   const [googleLogin, { isLoading: googling }] = useGoogleLoginMutation();
+  const [linkGoogle, { isLoading: linking }] = useLinkGoogleMutation();
   const [demoLogin, { isLoading: demoing }] = useDemoLoginMutation();
 
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [linkingExisting, setLinkingExisting] = useState(false);
   const [error, setError] = useState('');
-  const busy = loggingIn || registering || googling || demoing;
+  const busy = loggingIn || registering || googling || linking || demoing;
 
   if (token) return <Navigate to={dest} replace />;
 
@@ -38,6 +40,7 @@ export default function Login() {
       if (mode === 'login') {
         await login({ email: form.email, password: form.password }).unwrap();
       } else {
+        if (new TextEncoder().encode(form.password).length > 72) return setError('Password must be 72 UTF-8 bytes or fewer');
         await register({ name: form.name, email: form.email, password: form.password }).unwrap();
       }
       navigate(dest, { replace: true });
@@ -49,7 +52,12 @@ export default function Login() {
   const onGoogle = async (credential) => {
     setError('');
     try {
-      await googleLogin(credential).unwrap();
+      if (linkingExisting) {
+        if (!form.password) return setError('Enter your current Guardian password above');
+        await linkGoogle({ credential, password: form.password }).unwrap();
+      } else {
+        await googleLogin(credential).unwrap();
+      }
       navigate(dest, { replace: true });
     } catch (err) {
       setError(getErrorMessage(err));
@@ -82,8 +90,7 @@ export default function Login() {
             autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
             value={form.password}
             onChange={set('password')}
-            minLength={8}
-            maxLength={72}
+            minLength={mode === 'register' ? 8 : undefined}
             required
           />
           {mode === 'login' && (
@@ -123,6 +130,24 @@ export default function Login() {
               or
               <span className="h-px flex-1 bg-slate-800" />
             </div>
+            {mode === 'login' && (
+              <label className="mb-3 flex items-center gap-2 text-sm text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={linkingExisting}
+                  onChange={(event) => {
+                    setLinkingExisting(event.target.checked);
+                    setError('');
+                  }}
+                />
+                Link an existing Guardian account
+              </label>
+            )}
+            {linkingExisting && (
+              <p className="mb-3 text-xs text-slate-400">
+                Enter your Guardian password above, then continue with Google using the same email.
+              </p>
+            )}
             <GoogleButton onCredential={onGoogle} onError={setError} />
           </div>
         )}
@@ -131,6 +156,7 @@ export default function Login() {
           className="mt-5 w-full text-center text-sm text-slate-400 hover:text-cyan-300"
           onClick={() => {
             setMode(mode === 'login' ? 'register' : 'login');
+            setLinkingExisting(false);
             setError('');
           }}
         >

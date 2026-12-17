@@ -15,6 +15,9 @@ export const authApi = apiSlice.injectEndpoints({
     googleLogin: builder.mutation({
       query: (credential) => ({ url: '/auth/google', method: 'POST', body: { credential } }),
     }),
+    linkGoogle: builder.mutation({
+      query: ({ credential, password }) => ({ url: '/auth/google/link', method: 'POST', body: { credential, password } }),
+    }),
     demoLogin: builder.mutation({
       query: () => ({ url: '/auth/demo', method: 'POST' }),
     }),
@@ -44,6 +47,7 @@ export const {
   useLoginMutation,
   useRegisterMutation,
   useGoogleLoginMutation,
+  useLinkGoogleMutation,
   useDemoLoginMutation,
   useGetMeQuery,
   useLazyGetMeQuery,

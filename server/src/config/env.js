@@ -48,6 +48,7 @@ export const env = {
   brevoApiKey: process.env.BREVO_API_KEY || '',
   emailFrom: process.env.EMAIL_FROM || '',
   emailFromName: process.env.EMAIL_FROM_NAME || 'Dynatech Guardian',
+  adminUserIds: (process.env.ADMIN_USER_IDS || '').split(',').map((id) => id.trim().toLowerCase()).filter((id) => /^[a-f0-9]{24}$/.test(id)),
   adminEmails: (process.env.ADMIN_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
   // Paid plans (Paystack). With BILLING_ENABLED unset, everyone gets the Team limits (early access) and nothing is enforced.

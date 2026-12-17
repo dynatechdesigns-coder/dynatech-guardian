@@ -23,6 +23,7 @@ export default function ResetPassword() {
   const submit = async (e) => {
     e.preventDefault();
     setError('');
+    if (new TextEncoder().encode(password).length > 72) return setError('Password must be 72 UTF-8 bytes or fewer');
     if (password !== confirm) return setError('The two passwords do not match');
     try {
       await reset({ token, password }).unwrap();
@@ -58,7 +59,7 @@ export default function ResetPassword() {
   }
 
   return (
-    <AuthCard title="Choose a new password" subtitle="Use at least 8 characters.">
+    <AuthCard title="Choose a new password" subtitle="Use at least 8 characters and no more than 72 UTF-8 bytes.">
       <form onSubmit={submit} className="space-y-4">
         <PasswordInput
           placeholder="New password"
@@ -66,7 +67,6 @@ export default function ResetPassword() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           minLength={8}
-          maxLength={72}
           required
         />
         <PasswordInput
@@ -75,7 +75,6 @@ export default function ResetPassword() {
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
           minLength={8}
-          maxLength={72}
           required
         />
         {error && (

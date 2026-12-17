@@ -26,9 +26,9 @@ export const isInterval = (i) => i === 'monthly' || i === 'annual';
  *  - billing off (early access): everyone gets the Team limits
  *  - admins: Team limits, so they can test everything
  */
-export function effectivePlan(user, { billingEnabled = false, adminEmails = [], now = Date.now() } = {}) {
+export function effectivePlan(user, { billingEnabled = false, adminUserIds = [], now = Date.now() } = {}) {
   if (!billingEnabled) return { tier: 'team', source: 'early-access', ...PLANS.team, key: 'team' };
-  if (isAdminUser(user, adminEmails)) return { tier: 'team', source: 'admin', ...PLANS.team, key: 'team' };
+  if (isAdminUser(user, adminUserIds)) return { tier: 'team', source: 'admin', ...PLANS.team, key: 'team' };
 
   const b = user?.billing || {};
   const end = b.currentPeriodEnd ? new Date(b.currentPeriodEnd).getTime() : 0;

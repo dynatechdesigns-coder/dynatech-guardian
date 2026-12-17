@@ -8,7 +8,7 @@
     "guardian": "./bin/guardian.mjs"
   },
   "engines": {
-    "node": ">=18.11"
+    "node": ">=20.19.0"
   },
   "scripts": {
     "dev": "node --watch src/server.js",
