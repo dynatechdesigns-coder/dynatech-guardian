@@ -6,9 +6,10 @@ const RELEASE_BASE = 'https://github.com/dynatechdesigns-coder/threat-modeler/re
 const TAG = 'guardian-cli-v1.1.0';
 const ARCHIVE = 'dynatech-guardian-cli-1.1.0.tgz';
 const GUIDE = 'https://github.com/dynatechdesigns-coder/threat-modeler/blob/guardian-cli-v1.1.0/docs/qnx/CLI.md';
+const NPM_PACKAGE = 'https://www.npmjs.com/package/dynatech-guardian-cli';
 const QUICK_START = [
-  { label: 'Install the downloaded package', command: `npm install -g --offline ./${ARCHIVE}` },
-  { label: 'Scan any project', command: 'guardian scan ./my-project' },
+  { label: 'Scan a project with npx', command: 'npx dynatech-guardian-cli scan .' },
+  { label: 'Install globally (optional)', command: 'npm install -g dynatech-guardian-cli' },
   { label: 'Open the offline workspace', command: 'guardian chat' },
 ];
 
@@ -25,7 +26,7 @@ const BENEFITS = [
   'Offline workspace, plain-English commands',
   'Professional terminal output',
   'Remediation and baseline verification',
-  'Windows and Linux support',
+  'Windows, macOS and Linux support',
   'Zero external npm dependencies',
   'Local-only, no account or API key',
 ];
@@ -93,14 +94,17 @@ export default function GuardianCli() {
 
           <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-400">
             <span className="font-mono font-semibold text-cyan-300">v1.1.0</span>
-            <span>52.1 KiB</span>
-            <span>Windows and Linux</span>
+            <span>Windows, macOS and Linux</span>
           </p>
 
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <a href={`${RELEASE_BASE}/download/${TAG}/${ARCHIVE}`} className="btn-primary">
+            <a href={NPM_PACKAGE} className="btn-primary">
+              <Terminal className="h-4 w-4" aria-hidden="true" />
+              View on npm
+            </a>
+            <a href={`${RELEASE_BASE}/download/${TAG}/${ARCHIVE}`} className="btn-ghost">
               <Download className="h-4 w-4" aria-hidden="true" />
-              Download CLI
+              Download offline CLI
             </a>
             <a href={`${RELEASE_BASE}/tag/${TAG}`} className="btn-ghost">
               <Github className="h-4 w-4" aria-hidden="true" />
@@ -137,7 +141,7 @@ export default function GuardianCli() {
           <div className="min-w-0 space-y-4">
             <div>
               <h3 className="font-semibold text-white">Installation and compatibility</h3>
-              <p className="mt-1">Run the install command from the download folder with Node.js 18.11 or later, then confirm with <code className="font-mono text-slate-200">guardian --version</code>. Installation was tested on Windows and Linux. The package declares zero external npm dependencies. If PowerShell blocks the npm-generated script, use <code className="font-mono text-slate-200">guardian.cmd</code>.</p>
+              <p className="mt-1">Use a maintained Node.js LTS release (minimum 18.11). For global installation, use the npm command above, then confirm with <code className="font-mono text-slate-200">guardian --version</code>. The package passed smoke tests on Windows, macOS and Linux. Registry installation needs internet access; ordinary scans run offline. Alternatively, download the offline tarball and install it from its folder with npm install -g --offline ./dynatech-guardian-cli-1.1.0.tgz. The package declares zero external npm dependencies. If PowerShell blocks npm-generated scripts, use npm.cmd, npx.cmd or <code className="font-mono text-slate-200">guardian.cmd</code>.</p>
             </div>
             <div>
               <h3 className="font-semibold text-white">Source and policy review</h3>
