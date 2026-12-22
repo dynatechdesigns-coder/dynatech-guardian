@@ -1,22 +1,9 @@
 #!/usr/bin/env node
-import { chmod, copyFile, mkdir } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-const runtime = [
-  'bin/guardian.mjs',
-  'bin/guardian-terminal.mjs',
-  'bin/guardian.cmd',
-  'bin/guardian-package.json',
-  'src/services/compare.js',
-  'src/services/scanner/agent/fileLoader.js',
-  'src/services/scanner/agent/infraRules.js',
-  'src/services/scanner/agent/qnxCorrelation.js',
-  'src/services/scanner/agent/qnxRules.js',
-  'src/services/scanner/agent/qnxSecpol.js',
-  'src/services/scanner/agent/staticRules.js',
-  'src/services/scanner/agent/staticScan.js',
-  'src/utils/zipReader.js',
-];
+const manifest = new URL('./guardian-package.json', import.meta.url);
+const { files: runtime } = JSON.parse(await readFile(manifest, 'utf8'));
 
 const [destination, ...extra] = process.argv.slice(2);
 if (!destination || extra.length) {
@@ -32,7 +19,7 @@ if (!destination || extra.length) {
       await copyFile(new URL(`../${name}`, import.meta.url), target);
     }
     await copyFile(new URL('./guardian-package.json', import.meta.url), path.join(root, 'package.json'));
-    await copyFile(new URL('../../docs/qnx/CLI.md', import.meta.url), path.join(root, 'README.md'));
+    await copyFile(new URL('./guardian-npm-README.md', import.meta.url), path.join(root, 'README.md'));
     await copyFile(new URL('../../LICENSE', import.meta.url), path.join(root, 'LICENSE'));
     await chmod(path.join(root, 'bin', 'guardian.mjs'), 0o755);
   } catch (error) {
