@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 const windows = process.platform === 'win32';
 const stagingScript = fileURLToPath(new URL('../bin/stage-guardian-package.mjs', import.meta.url));
 const manifest = JSON.parse(readFileSync(new URL('../bin/guardian-package.json', import.meta.url)));
-const root = mkdtempSync(path.join(tmpdir(), 'guardian-npm-'));
+// Windows runners may expose TEMP through an alias rejected by the scanner.
+const root = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'guardian-npm-')));
 const app = path.join(root, 'consumer');
 const offline = ['--offline', '--ignore-scripts'];
 const env = { ...process.env, npm_config_cache: path.join(root, 'cache') };
