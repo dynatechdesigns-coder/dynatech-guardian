@@ -51,7 +51,19 @@ Read the [QNX guide](docs/qnx/README.md), [CLI reference](docs/qnx/CLI.md), and 
 
 ## Run the CLI
 
-Node.js 18.11 or newer is sufficient for the CLI. From the repository root:
+The npm quickstart above is recommended for first-time users. To install the published CLI globally instead:
+
+```sh
+npm install -g dynatech-guardian-cli@1.1.0
+guardian --version
+guardian scan .
+```
+
+If PowerShell blocks the npm-generated scripts, use `npx.cmd`, `npm.cmd`, or `guardian.cmd`. After installation, scans run offline. Review output for private information before sharing it with others.
+
+[Send beta tester feedback](https://github.com/dynatechdesigns-coder/dynatech-guardian/issues/new?template=beta-tester-feedback.md) using a synthetic or redacted reproduction.
+
+To run from a source checkout, use Node.js 18.11 or newer and run from the repository root:
 
 ```powershell
 node server/bin/guardian.mjs --version
