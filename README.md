@@ -2,7 +2,26 @@
 
 An open-source security scanning platform for identifying application security weaknesses, vulnerable dependencies, and platform-specific security risks.
 
-Guardian gives developers, application security teams, and QNX integrators a way to review code and policy changes before release. It reports the rule, severity, location, and available evidence so teams can triage findings and verify fixes against a baseline. Guardian is maintained by **Dynatech labs**.
+Guardian gives developers, application security teams, and QNX integrators a way to review code and policy changes before release. It reports the rule, severity, location, and available evidence so teams can triage findings and verify fixes against a baseline. Guardian is maintained by **Dynatech Labs**.
+
+## Try Guardian locally
+
+The standalone CLI requires Node.js 18.11 or newer and has no external npm runtime dependencies. It scans locally without uploading source code, telemetry, or AI services. The first invocation through npm may download the package.
+
+From a project directory you have permission to scan:
+
+```sh
+npx dynatech-guardian-cli@1.1.0 scan .
+```
+
+Use the version number for reproducible results. Exit code `0` means the check completed cleanly, `2` means findings were reported, and `1` indicates an input or operational error. A clean scan is not proof that an application is secure.
+
+- [Published npm package](https://www.npmjs.com/package/dynatech-guardian-cli)
+- [Guardian release notes](artifacts/guardian-cli-v1.1.0/RELEASE-NOTES.md)
+- [Project introduction on DEV Community](https://dev.to/dynatechlabs/i-built-an-open-source-security-scanner-that-doesnt-upload-your-source-code-2nbb)
+
+Early testers are welcome. If a rule misses a suspicious pattern or flags safe code, [open an issue](https://github.com/dynatechdesigns-coder/dynatech-guardian/issues/new) with a small synthetic example, the CLI version, and the expected result. For private vulnerabilities, follow [SECURITY.md](SECURITY.md).
+
 
 ![Guardian CLI verifies a QNX baseline: one finding fixed, one remaining, no new or unverified findings.](docs/guardian-cli-demo.png)
 
@@ -130,6 +149,7 @@ Repository watching exists in the web API. Future work includes extending reposi
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for changes and test guidance, [CHANGELOG.md](CHANGELOG.md) for release history, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for dependency and asset attribution. Guardian's project code is distributed under the [MIT license](LICENSE).
 
+- [Dynatech Labs](https://dynatechlabs.dev/)
 - [Hosted Dynatech Guardian](https://dynatechguardian.vercel.app)
-- [Dynatech labs maintainer on GitHub](https://github.com/dynatechdesigns-coder)
+- [Dynatech Labs maintainer on GitHub](https://github.com/dynatechdesigns-coder)
 - Maintainer contact for project and security questions: dynatechdesigns@gmail.com
